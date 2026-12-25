@@ -295,3 +295,20 @@ da się pogłębiać modyfikacjami oznaczanych fragmentów.
 - Czy szkodzi meta-temat, anafora, słownictwo, czy po prostu autorstwo AI
   w polskim rejestrze literackim — dzień 1 nie rozdzielał tych zmiennych.
 - Czy wynik zależy od długości w zakresie 50–100 słów, czy tylko werdykt.
+
+## Korekta po odtworzeniu fragmentów z historii (2026-12-25, później)
+
+Dokładny podział na fragmenty wszystkich 14 zapisów: FRAGMENTY-DZIEN-1.md.
+Trzy korekty powyższej analizy:
+
+1. Chaos 003 nie był pęknięciem: Low to tylko „nie.” (1 słowo), Medium
+   „czekaj.” i „pisał dalej.”, a 126/130 słów (96,9%) ma High confidence.
+2. Jedno-/dwuwyrazowe Low w 008 („zgubiono godność.”) i 011 („ostatni
+   credit.”) to najpewniej artefakt segmentacji na brzegu tekstu, nie dowód,
+   że konkretne otwarcie użytkowe działa.
+3. Werdykt Possibly AI vs AI Generated wynika z progu długości „Short text”
+   (etykieta do 136 słów, brak od 154), nie z formy. Lista/przepis/chaos nie
+   obniżyły werdyktu; obniżyła go długość poniżej progu.
+4. Jedyne prawdziwe pęknięcie to dialog 006: Low 25/81 słów (początek,
+   zwyczajna wymiana zdań), Medium 33/81, High tylko 23/81 (28,4%), przy
+   czym hasłowe puenty i meta-fragment o grafiku dostały High.
