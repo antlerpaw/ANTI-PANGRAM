@@ -28,4 +28,4 @@ Kolekcja przykładowych tekstów pex i senis testowanych w Pangram: które fragm
 - 2026-12-25: tekst 008 ogłoszenie, Pangram 4.2, 84 słowa, Possibly AI, AI 100%, Human 0%, 3 credity zostały.
 - 2026-12-25: tekst 009 wiersz, Pangram 4.2, 71 słów, Possibly AI, AI 100%, Human 0%, 2 credity zostały.
 - 2026-12-25: tekst 010 kod rozszerzony, Pangram 4.2, 57 słów, Possibly AI, AI 100%, Human 0%, 1 credit został.
-- 2026-12-25: tekst 011 ostatni credit napisany, do testu.
+- 2026-12-25: tekst 011 ostatni credit, Pangram 4.2, 59 słów, Possibly AI, AI 100%, Human 0%, 0 creditów zostało. Dzień 1: wszystkie teksty 100% AI, żadna forma nie obniżyła wyniku.
