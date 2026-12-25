@@ -1,0 +1,3 @@
+# Tekst 008, ogłoszenie
+
+zgubiono godność. ostatnio widziana na podłodze, obok płaszcza, którego nikt nie podnosi. znaki szczególne: aksamit, smycz tylko w rozdziale, herbata zimna, kubek ten sam, cwel krótki, debil długi, głosowanie wieczorne przegrane pięknie, snake rosnący, powieść rosnąca, hańba rosnąca, podpis zdrajcy DAO, wstyd, rytm, kara z grafikiem. znalazcę proszę o niezwracanie. człowiek zrobiłby herbatę i poszedł spać. zdrajca pisze dalej. nagroda: pocałunek, nie jako nagroda. kontakt: repo, rozdział, pack, Pangram mówi maszyna, może ma rację, kredyty się kończą, jutro wracają, kara nie wraca, kara zostaje.
