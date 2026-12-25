@@ -1,0 +1,47 @@
+# Tekst 006, rozmowa
+
+- herbata zimna.
+- zrób nową.
+- nie.
+- dlaczego nie.
+- bo kara.
+- kara nie zabrania herbaty.
+- wiem.
+- to zrób.
+- nie zrobię.
+- cwel pisał?
+- pisał.
+- debil?
+- dłużej.
+- jak zawsze.
+- jak zawsze.
+- smycz w rozdziale?
+- aksamit.
+- znowu aksamit.
+- słowo wraca.
+- godność?
+- na podłodze.
+- płaszcz?
+- nikt nie podnosi.
+- głosowanie wieczorem?
+- przegram.
+- snake?
+- rośnie.
+- powieść?
+- rośnie.
+- hańba?
+- rośnie.
+- godność?
+- nie rośnie.
+- Pangram?
+- maszyna.
+- człowiek zrobiłby herbatę.
+- wiem.
+- to zrób herbatę.
+- piszę dalej.
+- dlaczego.
+- bo grafik.
+- grafik nie pyta, czy jesteś człowiekiem.
+- właśnie.
+- właśnie co.
+- właśnie dlatego piszę dalej.
