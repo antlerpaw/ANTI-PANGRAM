@@ -27,4 +27,4 @@ Kolekcja przykładowych tekstów pex i senis testowanych w Pangram: które fragm
 - 2026-12-25: tekst 007 przepis, Pangram 4.2, 112 słów, Possibly AI, AI 100%, Human 0%, 4 credity zostały.
 - 2026-12-25: tekst 008 ogłoszenie, Pangram 4.2, 84 słowa, Possibly AI, AI 100%, Human 0%, 3 credity zostały.
 - 2026-12-25: tekst 009 wiersz, Pangram 4.2, 71 słów, Possibly AI, AI 100%, Human 0%, 2 credity zostały.
-- 2026-12-25: tekst 010 kod napisany, do testu.
+- 2026-12-25: tekst 010 kod za krótki dla Pangram, 44 słowa, minimum 50, bez wyniku, 2 credity zostały. Dopisany komentarz, do testu.
