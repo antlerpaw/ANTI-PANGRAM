@@ -15,3 +15,5 @@ Kolekcja przykładowych tekstów pex i senis testowanych w Pangram: które fragm
 ## Obserwacje
 
 - 2026-12-25: repo założone, pierwszy tekst przygotowany do testu w teksty/001-oryginal.md.
+- 2026-12-25: tekst 001 oryginał, Pangram 4.2, 64 słowa, Possibly AI, AI 100%, Human 0%, cały tekst oznaczony jako jeden fragment AI, 19 creditów zostało. Uwaga: tekst za krótki do pewnej klasyfikacji.
+- 2026-12-25: modyfikacja 1 napisana znacznie inaczej, do testu.
