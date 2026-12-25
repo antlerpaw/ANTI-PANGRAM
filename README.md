@@ -21,4 +21,5 @@ Kolekcja przykładowych tekstów pex i senis testowanych w Pangram: które fragm
 - 2026-12-25: tekst 002 długi, Pangram 4.2, 176 słów, AI Generated, AI 100%, Human 0%, cały tekst jeden fragment AI, bez uwagi o krótkim tekście, 15 creditów zostało. Długość sama nie pomaga.
 - 2026-12-25: tekst 002 modyfikacja 1, Pangram 4.2, 167 słów, AI Generated, AI 100%, Human 0%, 13 creditów zostało.
 - 2026-12-25: tekst 003 chaos, Pangram 4.2, 130 słów, Possibly AI, AI 100%, Human 0%, fragmenty o różnej pewności, żaden ludzki, 11 creditów zostało.
-- 2026-12-25: tekst 004 dziennik napisany, do testu.
+- 2026-12-25: tekst 004 dziennik, Pangram 4.2, 154 słowa, AI Generated, AI 100%, Human 0%, 9 creditów zostało.
+- 2026-12-25: tekst 005 lista napisany, do testu.
