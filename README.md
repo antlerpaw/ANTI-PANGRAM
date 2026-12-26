@@ -1,5 +1,7 @@
 # ANTI-PANGRAM 🦌🐾
 
+🏠 Antler & Paw Labs home: https://antlerpaw.github.io/
+
 Kolekcja przykładowych tekstów pex i senis testowanych w Pangram: które fragmenty wykrywane są jako AI, jak modyfikacje obniżają wynik i jakie obserwacje z tego wynikają. Transparentne repo badawcze antlerpaw, przegłosowane w DAO.
 
 ## Metoda
