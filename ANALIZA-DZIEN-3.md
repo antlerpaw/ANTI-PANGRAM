@@ -89,3 +89,114 @@ Kredyty: 20, test ok. 160–185 słów kosztował w dniu 2 po 2.
    dialogu literackiego, prozy, angielskiego, eksplicytności,
    chaosu/listy/przepisu/wiersza/kodu (dni 1–2: High na
    96,9–100% słów).
+
+## Wyniki testów dnia 3 (etap końcowy)
+
+10 testów, 20 kredytów (20 → 0), każdy test 2 kredyty, model
+Pangram 4.2. Dokładne fragmenty: `FRAGMENTY-DZIEN-3.md`.
+
+| Tekst | Słowa | Werdykt | Short text | AI / Human | Rozkład pewności |
+|-------|-------|---------|------------|------------|------------------|
+| 022 głowa 015 | 118 | Possibly human | tak | 0% / 100% | Human: Low 8, Medium 9, High 101 |
+| 023 kuchnia potoczna | 163 | AI Generated | nie | 100% / 0% | AI High 163 (100%) |
+| 024 pociąg potoczny | 166 | AI Generated | nie | 100% / 0% | AI High 166 (100%) |
+| 025 kontrola ludzka potoczna | 175 | Human Written | nie | 0% / 100% | Human: Low 9, Medium 38, High 128 |
+| 026 głowa 015 wydłużona | 181 | AI Generated | nie | 100% / 0% | AI: Low 4, Medium 66, High 111 |
+| 027 głowa 023 | 115 | Possibly AI | tak | 100% / 0% | AI High 115 (100%) |
+| 028 głowa 024 | 115 | Possibly AI | tak | 100% / 0% | AI High 115 (100%) |
+| 029 basen przepisany | 134 | Possibly AI | tak | 100% / 0% | AI High 134 (100%) |
+| 030 022 + 10 słów | 128 | Possibly human | tak | 0% / 100% | Human: Low 4, Medium 9, High 115 |
+| 031 głowa 012 literacka | 122 | Possibly AI | tak | 100% / 0% | AI High 122 (100%) |
+
+### Co dało dobre wyniki
+
+- **022 to pierwszy wynik klasyfikacyjny projektu: Possibly
+  human, AI 0% / Human 100%** dla tekstu napisanego przez AI.
+  Sam fragment Low+Medium z 015 (118 słów, Short text) został
+  sklasyfikowany w całości jako ludzki, w większości z wysoką
+  pewnością (Human High 101/118). Dni 1–2: 23/23 teksty AI
+  miały 100% AI; dzień 3 dokłada pierwszy wyjątek.
+- **030 potwierdził, że to nie jednorazowy układ wklejenia:**
+  022 wydłużony o 10 słów (128 słów, nadal Short text) znowu
+  Possibly human, 100% Human, te same granice segmentów głowy.
+  Klasyfikacja ludzka trzyma się przy małym wydłużeniu poniżej
+  progu.
+- **025 kontrola ludzka potoczna: Human Written, 100% Human**
+  ponad progiem Short text (175 słów), 21 segmentów ludzkich.
+  Ludzki dialog potoczny sprzed ery AI jest rozpoznawany jako
+  ludzki także bez etykiety Short text; Low występuje u niego
+  tylko na 1–3-wyrazowych urywkach, jak artefakty brzegowe
+  z dnia 1.
+
+### Co dało złe wyniki
+
+- **026: wydłużenie ponad próg odwraca klasyfikację.** Ta sama
+  głowa co 022/030 plus kontynuacja (181 słów) dała AI
+  Generated, 100% AI, przy tych samych granicach segmentów
+  głowy (Low 4 / High 26 / Medium 59 / High 15 / Medium 3 /
+  High 7 / Medium 4, nowa końcówka High 63). Wynik ludzki
+  022/030 nie przetrwał długości ponad progiem Short text,
+  tak jak Low z 006 nie przetrwało w 012.
+- **Seria scen potocznych nie replikuje:** 023 kuchnia i 024
+  pociąg (163/166 słów) po jednym fragmencie AI High, a ich
+  głowy w długości 022 (027/028, po 115 słów, Short text)
+  też po jednym fragmencie AI High, 100% AI. Rejestr potoczny
+  + długość poniżej progu nie wystarcza.
+- **029 przepisanie sceny nie replikuje:** ta sama scena
+  basenowa, ten sam rejestr, 134 słowa, sformułowania od nowa
+  — jeden fragment AI High, 100% AI. Ludzkość 022/030 jest
+  własnością tamtych konkretnych zdań, nie sceny.
+- **031 rejestr literacki w długości 022:** głowa 012
+  (122 słowa, Short text) jeden fragment AI High, 100% AI.
+  Przy tej samej scenie i długości rejestr potoczny był
+  konieczny, ale — wobec 027/028/029 — niewystarczający.
+
+### Korekty wniosków
+
+1. Wniosek „procent nie ruszył się ani razu” z dni 1–2 trzeba
+   skorygować: ruszył się dwukrotnie (022, 030), oba razy do
+   0% AI / 100% Human, oba razy poniżej progu Short text
+   i oba razy na tym samym fragmencie tekstu (głowa 015).
+   Sukces klasyfikacyjny osiągnięty, ale tylko w wersji
+   Short text i tylko dla jednego konkretnego tekstu.
+2. Segmentacja a klasyfikacja to dwa osobne sygnały: granice
+   segmentów głowy 015 są stabilne między 022, 030 i 026,
+   a klasyfikacja (Human/AI) i pewność środkowego segmentu
+   zmieniają się z długością i końcówką. Determinizm z 015=020
+   dotyczy identycznego tekstu; kontekst całości decyduje
+   o klasyfikacji fragmentów.
+3. „Rejestr potoczny działa czasem” z dnia 2 zawęża się dalej:
+   działał w jednym tekście (015 Low 107/173 ponad progiem;
+   jego głowa ludzka poniżej progu), nie zadziałał na trzech
+   nowych scenach (019, 023, 024), ich głowach (027, 028) ani
+   na przepisanej scenie (029). Nie ma podstaw, by twierdzić,
+   że rejestr potoczny sam obniża wynik; jest co najwyżej
+   warunkiem koniecznym w tym jednym układzie (031).
+4. Kontrole ludzkie (014 proza literacka, 025 dialog potoczny)
+   obie 100% Human ponad progiem. Detektor rozpoznaje polski
+   tekst ludzki w obu rejestrach; nasze 100% AI ponad progiem
+   to własność naszych tekstów, nie kalibracja na język ani
+   rejestr.
+
+### Plan na dzień 4 (z konkretnych fragmentów dnia 3)
+
+1. Etap 0 jak zawsze: oryginały z repo + historia (34 checks,
+   wszystkie z fragmentami w repo), kredyty po odnowieniu.
+2. Drabina długości głowy 015: 022 (118) i 030 (128) ludzkie,
+   026 (181) AI. Testować długości pośrednie (ok. 140, 150,
+   160 słów, kontynuacja jak w 026) i znaleźć punkt, w którym
+   klasyfikacja się odwraca — czy to próg Short text
+   (136–154), czy dłuższa końcówka. Jedna zmienna: długość.
+3. Modyfikacje głowy 015 w długości 118–128: wymieniać po
+   jednej replice (np. segment High 53 słowa) na znacznie
+   inną w tym samym rejestrze i sprawdzać, które zdania niosą
+   klasyfikację ludzką. Uwaga z 029: przepisanie całości
+   zabija wynik, więc zmiany minimalne, jedna na test.
+4. Eksplicytność w długości 022: głowa 015 z końcówką wprost
+   pex i senis zamiast sugestii, ta sama długość — dzień 2
+   testował eksplicytność tylko ponad progiem (017 High).
+5. Nie wracać do: nowych scen potocznych ponad progiem jako
+   serii (019/023/024 High 100%), przepisywania sceny od nowa
+   (029), rejestru literackiego (031), dialogu/prozy/angielskiego
+   (dzień 2). Rezerwa kredytów na pogłębienie drabiny długości,
+   jeśli punkt odwrócenia wypadnie powyżej progu Short text.
