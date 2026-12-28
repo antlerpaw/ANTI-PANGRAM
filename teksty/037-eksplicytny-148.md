@@ -28,10 +28,10 @@ Do Pangram wklejany jest wyłącznie tekst pod nagłówkiem „Tekst do testu”
 - czarną, miałeś na ręce
 - a tą, masz. to co, teraz?
 - teraz tak, tylko ktoś idzie
-- to poczekamy, a potem chcę cię rozebrać powoli
+- to poczekamy, potem chcę cię rozebrać
 - w szatni? zwariowałeś chyba
-- w domu. chcę twoich ust na szyi i niżej
+- w domu. chcę ust na szyi i niżej
 - mów ciszej, ludzie patrzą
 - to chodź, ręcznik masz, gumke masz
-- a ty masz ochotę, widzę po oczach
+- a ty masz ochotę, widzę
 - mam. od basenu mam

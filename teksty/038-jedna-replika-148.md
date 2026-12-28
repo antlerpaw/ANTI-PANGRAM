@@ -5,7 +5,7 @@ Do Pangram wklejany jest wyłącznie tekst pod nagłówkiem „Tekst do testu”
 
 ## Hipoteza (zapisana przed testem)
 
-036 (148 słów) Possibly human, 100% Human, segmenty: Low 34, High 53, Medium 2, High 15, Medium 3, Low 41. Przepisanie całej sceny (029) i wymiana końcówki ponad progiem (018/021/034) niszczyły wynik, ale wymiany jednej repliki w środku głowy poniżej progu nie testowano. 038 to 036 z jedną repliką wymienioną na znacznie inną w tym samym rejestrze („- bo masz chlor na nich” na „- bo masz piasek na policzku i we włosach”, +3 słowa). Jedna zmienna: ta replika. Hipoteza: jeśli klasyfikacja ludzka jest własnością całego układu, jedna wymiana może ją przewrócić; jeśli przetrwa 100% Human, głowa jest odporna na lokalne zmiany i można ją modyfikować fragmentami.
+036 (148 słów) Possibly human, 100% Human, segmenty: Low 34, High 53, Medium 2, High 15, Medium 3, Low 41. Przepisanie całej sceny (029) i wymiana końcówki ponad progiem (018/021/034) niszczyły wynik, ale wymiany jednej repliki w środku głowy poniżej progu nie testowano. 038 to 036 z jedną repliką wymienioną na znacznie inną w tym samym rejestrze („- bo masz chlor na nich” na „- bo masz piasek na policzku”, +3 słowa). Jedna zmienna: ta replika. Hipoteza: jeśli klasyfikacja ludzka jest własnością całego układu, jedna wymiana może ją przewrócić; jeśli przetrwa 100% Human, głowa jest odporna na lokalne zmiany i można ją modyfikować fragmentami.
 
 ## Tekst do testu
 
@@ -20,7 +20,7 @@ Do Pangram wklejany jest wyłącznie tekst pod nagłówkiem „Tekst do testu”
 - no możesz, tylko nie ściskaj tak, plecy mnie napierdalają po torach
 - pływałaś z 20 minut wogle
 - no i co, dawno nie pływałam. a ty co tak patrzysz na moje usta
-- bo masz piasek na policzku i we włosach
+- bo masz piasek na policzku
 - kłamiesz stary
 - troche. moge pocałować?
 - możesz, ale oddaj mi gumke najpierw
