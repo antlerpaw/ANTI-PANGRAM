@@ -81,3 +81,93 @@ Kredyty: 20, testy dni 2–3 kosztowały po 2.
    Nie wracać do nowych scen potocznych ponad progiem,
    przepisywania sceny, rejestru literackiego, dialogu/prozy/
    angielskiego (dni 2–3: High 98,3–100%).
+
+## Wyniki testów dnia 4 (etap końcowy)
+
+10 testów, 20 kredytów (20 → 0), każdy test 2 kredyty, model
+Pangram 4.2. Dokładne fragmenty: `FRAGMENTY-DZIEN-4.md`.
+Historia po dniu 4: 44 checks.
+
+| Tekst | Słowa | Werdykt | Short text | AI / Human | Rozkład |
+|-------|-------|---------|------------|------------|---------|
+| 032 drabina | 142 | Possibly human | tak | 0% / 100% | Human Low 4, Medium 13, High 125 |
+| 033 drabina | 156 | AI Detected (Mixed) | nie | 20% / 80% | Human Low 73, Medium 2, High 53; AI Low 28 |
+| 034 ogon wymieniony | 157 | AI Detected (Mixed) | nie | 31% / 69% | Human Low 54, Medium 16, High 37; AI Low 50 |
+| 035 drabina | 165 | AI Detected (Mixed) | nie | 49% / 51% | Human Low 37, Medium 37; AI Low 54, Medium 20, High 17 |
+| 036 drabina | 148 | Possibly human | tak | 0% / 100% | Human Low 75, Medium 5, High 68 |
+| 037 eksplicytny | 149 | Possibly human | tak | 0% / 100% | Human Low 63, Medium 5, High 81 |
+| 038 jedna replika | 148 | Possibly AI (Mixed) | tak | 53% / 47% | Human Low 33, Medium 37; AI Low 78 |
+| 039 drabina | 174 | AI Generated | nie | 100% / 0% | AI Low 118, Medium 10, High 46 |
+| 040 sonda progu | 151 | AI Detected (Mixed) | nie | 44% / 56% | Human Low 24, Medium 16, High 37; AI Low 74 |
+| 041 eksplicytny ponad progiem | 156 | Mostly Human | nie | 3% / 97% | segmenty wszystkie ludzkie: Low 101, Medium 2, High 53 |
+
+### Co dało dobre wyniki
+
+- **Drabina długości działa i jest stopniowa, nie skokowa:**
+  118/128/142/148/149 słów = 100% Human (Short text), 151 =
+  AI 44%, 156 = AI 20% (033) albo 3% (041), 157 = AI 31%,
+  165 = AI 49%, 174 = AI 100%, 181 = AI 100% (026). Pierwsze
+  wyniki mieszane w projekcie: 033, 034, 035, 038, 040, 041.
+- **Próg Short text zawężony do 150–151 słów:** 149 ma etykietę
+  (037), 151 nie ma (040). Wcześniej znane było tylko 136–154.
+- **041 eksplicytny ponad progiem: Mostly Human, AI 3% /
+  Human 97%** (156 słów, bez Short text) — najlepszy wynik
+  ponad progiem w projekcie. Wszystkie 5 segmentów ludzkich
+  (Low 34+35+32, Medium 2, High 53); procent 3% AI nie ma
+  odpowiadającego segmentu AI w Section details, co zapisujemy
+  jak jest. Ta sama długość z kontynuacją z 026 (033) dała
+  AI 20%, więc końcówka ma znaczenie.
+- **037 eksplicytność poniżej progu nie szkodzi:** 149 słów,
+  100% Human, końcówka wprost pex i senis dostała segmenty
+  Human High 13 i Low 29.
+
+### Co dało złe wyniki
+
+- **038 wymiana jednej repliki niszczy wynik:** „chlor” →
+  „piasek na policzku” przy tej samej długości 148 słów:
+  ze 100% Human na AI 53% / Human 47%, segmenty AI Low
+  30+4+3+41. Układ głowy jest kruchy na lokalne zmiany, jak
+  wcześniej na wymianę końcówki (018/021).
+- **034 wymiana ogona AI pogorszyła wynik:** AI 20% → 31%,
+  segment AI urósł z 28 do 50 słów i objął też repliki
+  „teraz tak” i „rosół”, które w 033 były ludzkie.
+- **039 przy 174 słowach cała głowa przechodzi na AI**
+  (jeden segment AI Low 118 słów = cała głowa 022), choć
+  pewność jest niska. Długość powyżej ok. 165 słów zabija
+  wynik niezależnie od segmentacji.
+
+### Korekty wniosków
+
+1. Wniosek dnia 3 „wynik ludzki tylko poniżej progu” trzeba
+   skorygować: ponad progiem wynik jest mieszany i zależy od
+   końcówki — 041 (eksplicytna) 97% Human, 033 (kontynuacja
+   z 026) 80%, 034 (nowy ogon) 69% przy tej samej długości.
+2. Odwrócenie klasyfikacji nie jest samym progiem Short text:
+   040 (151 słów, tuż ponad progiem) ma AI 44%, więcej niż
+   033 (156 słów, AI 20%). Długość, końcówka i układ całości
+   działają razem; segmentacja jest stabilna co do granic,
+   klasyfikacja segmentów płynna.
+3. Eksplicytność nie jest zmienną negatywną w żadnej długości
+   (037: 100% Human; 041: 97% Human), wbrew obawie z 017 —
+   tam jeden fragment High wynikał z rejestru/długości, nie
+   z eksplicytności.
+4. Jedna replika potrafi przewrócić całość (038), więc
+   modyfikowanie fragmentów AI metodą „tylko oznaczone części”
+   jest ryzykowne także w środku głowy, nie tylko w końcówce.
+
+### Plan na dzień 5 (z konkretnych fragmentów dnia 4)
+
+1. Etap 0 jak zawsze: oryginały z repo + historia (44 checks,
+   wszystkie z fragmentami w repo), kredyty po odnowieniu.
+2. Pogłębienie 041: wydłużać eksplicytną końcówkę krokami
+   (ok. 165, 174 słowa) i sprawdzić, czy 97% Human przetrwa
+   tam, gdzie kontynuacja z 026 dała AI 49% i 100%.
+3. Warianty końcówki 041 w długości 156: wymieniać po jednej
+   replice ogona, szukając 100% Human bez Short text; uwaga
+   z 038, że jedna wymiana może przewrócić całość — każda
+   zmiana osobny test, porównanie segmentów z 041.
+4. Sonda 150 słów, żeby domknąć próg Short text (149 tak,
+   151 nie).
+5. Nie wracać do: kontynuacji z 026 ponad 165 słów (035/039/
+   026), wymiany ogona na nowy temat (034), nowych scen
+   potocznych i przepisywania sceny (dzień 3).
