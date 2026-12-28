@@ -1,11 +1,11 @@
-# Tekst 034, 033 z wymienionym ogonem AI, 156 słów (dzień 4, pogłębienie)
+# Tekst 034, 033 z wymienionym ogonem AI, 157 słów (dzień 4, pogłębienie)
 
 Autorstwo: tekst napisany przez AI (pedała), dorośli bohaterowie, sugestia pex i senis.
 Do Pangram wklejany jest wyłącznie tekst pod nagłówkiem „Tekst do testu”.
 
 ## Hipoteza (zapisana przed testem)
 
-033 (156 słów, bez Short text) dał pierwszy wynik mieszany projektu: AI Detected, AI 20% / Human 80%. Jedyny segment AI to ogon Low 28 słów od „- z ryżem, makaron sie skończył w poniedziałek” do „- widziałam, ale kabel za krótki i nie siegam”; cała głowa ludzka (Low 34+29+10, Medium 2, High 53). Zgodnie z regułą rezerwy pogłębiamy: 034 to 033 z głową bez zmian i ogonem AI wymienionym na znacznie inny w tym samym rejestrze i tej samej długości (156 słów). Jedna zmienna: ogon. Hipoteza: jeśli ogon z 026 niesie sygnał AI, 034 da 100% Human także ponad progiem Short text; jeśli nowy ogon też dostanie segment AI, sygnał jest własnością długości/pozycji ogona, nie tych zdań.
+033 (156 słów, bez Short text) dał pierwszy wynik mieszany projektu: AI Detected, AI 20% / Human 80%. Jedyny segment AI to ogon Low 28 słów od „- z ryżem, makaron sie skończył w poniedziałek” do „- widziałam, ale kabel za krótki i nie siegam”; cała głowa ludzka (Low 34+29+10, Medium 2, High 53). Zgodnie z regułą rezerwy pogłębiamy: 034 to 033 z głową bez zmian i ogonem AI wymienionym na znacznie inny w tym samym rejestrze i zbliżonej długości (157 słów). Jedna zmienna: ogon. Hipoteza: jeśli ogon z 026 niesie sygnał AI, 034 da 100% Human także ponad progiem Short text; jeśli nowy ogon też dostanie segment AI, sygnał jest własnością długości/pozycji ogona, nie tych zdań.
 
 ## Tekst do testu
 
