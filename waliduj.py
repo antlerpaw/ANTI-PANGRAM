@@ -5,12 +5,18 @@ from __future__ import annotations
 
 import re
 import sys
+import argparse
+from collections import Counter, defaultdict
+from datetime import date
 from pathlib import Path
 
 
 SECTION_HEADING = "## Tekst do testu"
 NUMBER_RE = re.compile(r"^(\d+)(?:-|\.)")
 DECLARED_RE = re.compile(r"(?<!\d)(\d+)\s+s(?:łowa|łowo|łów|lowa|lowo|low)\b", re.IGNORECASE)
+RESULT_RE = re.compile(r"\b(Human Written|Mostly Human|Possibly human|AI Generated|AI Detected|Possibly AI)\b")
+DATE_RE = re.compile(r"^- (\d{4}-\d{2}-\d{2}):")
+ENTRY_RE = re.compile(r"(?:tekst\s+)?(\d{3})(?:\s|[-,])", re.IGNORECASE)
 
 
 def extract_test_text(markdown: str) -> str | None:
@@ -79,8 +85,95 @@ def validate(directory: Path) -> tuple[list[str], list[str], int]:
     return errors, warnings, len(files)
 
 
+def corpus_statistics(root: Path) -> list[dict[str, object]]:
+    """Aggregate dated result tables in ANALIZA files, with README as context."""
+    observations: dict[str, dict[str, object]] = {}
+    readme_dates = set(DATE_RE.findall((root / "README.md").read_text(encoding="utf-8"))) if (root / "README.md").exists() else set()
+    corpus_files = {}
+    for path in sorted((root / "teksty").glob("*.md")):
+        match = NUMBER_RE.match(path.name)
+        if match:
+            corpus_files.setdefault(int(match.group(1)), []).append(path)
+        # Confirm the same exact section the validator counts is present.
+        extract_test_text(path.read_text(encoding="utf-8"))
+    for analysis in sorted(root.glob("ANALIZA-DZIEN-*.md")):
+        lines = analysis.read_text(encoding="utf-8").splitlines()
+        first_line = lines[0] if lines else ""
+        title_date = re.search(r"\d{4}-\d{2}-\d{2}", first_line)
+        if not title_date:
+            continue
+        day_date = title_date.group(0)
+        if readme_dates and day_date not in readme_dates:
+            continue
+        for line in lines:
+            if not line.startswith("|"):
+                continue
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            if len(cells) < 4:
+                continue
+            # Days 2–7 put identifier, length and verdict in columns 0–2;
+            # day 1 has a leading row index, so its data begins in columns 1–3.
+            offset = 1 if cells[0].isdigit() and len(cells) > 1 and re.match(r"\d{3}\b", cells[1]) else 0
+            if not re.match(r"\d{3}\b", cells[offset]):
+                continue
+            identifier = cells[offset]
+            number_match = re.match(r"(\d{3})\s*(.*)", identifier)
+            if not number_match:
+                continue
+            try:
+                words = int(cells[offset + 1])
+            except (ValueError, IndexError):
+                continue
+            verdict = cells[offset + 2] if len(cells) > offset + 2 else ""
+            if not verdict:
+                continue
+            number, label = number_match.groups()
+            if int(number) not in corpus_files:
+                continue
+            key = f"{day_date}:{identifier}"
+            observations[key] = {"date": day_date, "verdict": verdict, "words": words, "path": identifier}
+
+    grouped: dict[str, list[dict[str, object]]] = defaultdict(list)
+    for item in observations.values():
+        grouped[str(item["date"])].append(item)
+    reports = []
+    for day in sorted(grouped):
+        items = grouped[day]
+        verdicts = Counter(str(item["verdict"]) for item in items)
+        human = [item for item in items if item["verdict"] == "Human Written"]
+        reports.append({
+            "date": day,
+            "count": len(items),
+            "verdicts": verdicts,
+            "average_words": sum(int(item["words"]) for item in items) / len(items),
+            "longest_human": max(human, key=lambda item: int(item["words"]), default=None),
+            "items": items,
+        })
+    return reports
+
+
+def print_statistics(root: Path) -> None:
+    reports = corpus_statistics(root)
+    print("Statystyki korpusu (wyniki jawnie zapisane w README.md / ANALIZA-*.md)")
+    if not reports:
+        print("Brak odczytanych wpisów wyników.")
+        return
+    for report in reports:
+        counts = ", ".join(f"{name}: {count}" for name, count in sorted(report["verdicts"].items())) or "brak"
+        human = report["longest_human"]
+        human_text = f"{human['path']} ({human['words']} słów)" if human else "brak"
+        average = report["average_words"]
+        print(f"{report['date']}: teksty z wynikiem {report['count']}; werdykty: {counts}; średnia długość: {average:.1f} słów; najdłuższy Human Written: {human_text}")
+
+
 def main() -> int:
     root = Path(__file__).resolve().parent
+    parser = argparse.ArgumentParser(description="Walidacja i statystyki korpusu")
+    parser.add_argument("--statystyki", action="store_true", help="pokaż statystyki wyników korpusu per dzień")
+    args = parser.parse_args()
+    if args.statystyki:
+        print_statistics(root)
+        return 0
     errors, warnings, count = validate(root / "teksty")
     print(f"Pliki: {count}")
     for warning in warnings:
