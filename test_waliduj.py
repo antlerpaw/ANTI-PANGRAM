@@ -2,7 +2,7 @@ import unittest
 import tempfile
 from pathlib import Path
 
-from waliduj import count_words, corpus_statistics, declared_counts, extract_test_text, file_report, length_discrepancies, length_verdict_trend, normalized_text_hash, result_audit, validate
+from waliduj import compare_days, count_words, corpus_statistics, declared_counts, extract_test_text, file_report, length_discrepancies, length_verdict_trend, normalized_text_hash, result_audit, validate
 
 
 class CountWordsTests(unittest.TestCase):
@@ -72,6 +72,35 @@ class ValidationTests(unittest.TestCase):
 
 
 class StatisticsTests(unittest.TestCase):
+    def test_compares_adjacent_days_and_reports_changes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "teksty").mkdir()
+            for identifier, words in (("001", 2), ("002", 4), ("003", 8)):
+                body = " ".join(["pex"] * words) + " i senis."
+                (root / "teksty" / f"{identifier}-probka.md").write_text(
+                    f"# Tekst\n## Tekst do testu\n{body}\n", encoding="utf-8")
+            (root / "ANALIZA-DZIEN-1.md").write_text(
+                "# Dzień 1 (2026-12-31)\n| Tekst | Słowa | Werdykt | x |\n|---|---:|---|---|\n"
+                "| 001 próbka | 3 | Human Written | x |\n| 002 próbka | 5 | AI Generated | x |\n", encoding="utf-8")
+            (root / "ANALIZA-DZIEN-2.md").write_text(
+                "# Dzień 2 (2027-01-01)\n| Tekst | Słowa | Werdykt | x |\n|---|---:|---|---|\n"
+                "| 001 próbka | 3 | Human Written | x |\n| 003 próbka | 9 | Mostly Human | x |\n", encoding="utf-8")
+            result = compare_days(root)
+            self.assertEqual(len(result), 1)
+            self.assertEqual(result[0]["count_change"], 0)
+            self.assertEqual(result[0]["average_words_change"], 2)
+            self.assertEqual(result[0]["verdict_count_changes"], {
+                "AI Generated": -1, "Mostly Human": 1})
+            self.assertEqual(result[0]["longest_human_words_change"], 0)
+
+    def test_compares_real_adjacent_days(self):
+        root = Path(__file__).resolve().parent
+        result = compare_days(root)
+        self.assertEqual(len(result), 7)
+        self.assertEqual(result[-1]["to_date"], "2027-01-01")
+        self.assertEqual(result[-1]["longest_human_words_change"], 30)
+
     def test_result_audit_finds_duplicate_rows_and_orphan_sample_ids(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

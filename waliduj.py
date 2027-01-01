@@ -275,6 +275,35 @@ def length_verdict_trend(root: Path) -> list[dict[str, object]]:
     return reports
 
 
+def compare_days(root: Path) -> list[dict[str, object]]:
+    """Compare each recorded day with the previous day in the corpus."""
+    days = corpus_statistics(root)
+    comparisons = []
+    for previous, current in zip(days, days[1:]):
+        old_verdicts = {key: value for key, value in previous["verdicts"].items() if key in VERDICT_LEVELS}
+        new_verdicts = {key: value for key, value in current["verdicts"].items() if key in VERDICT_LEVELS}
+        verdict_changes = {
+            verdict: new_verdicts.get(verdict, 0) - old_verdicts.get(verdict, 0)
+            for verdict in sorted(set(old_verdicts) | set(new_verdicts))
+            if new_verdicts.get(verdict, 0) != old_verdicts.get(verdict, 0)
+        }
+        old_longest = previous["longest_human"]
+        new_longest = current["longest_human"]
+        comparisons.append({
+            "from_date": previous["date"], "to_date": current["date"],
+            "count_change": current["count"] - previous["count"],
+            "average_words_change": current["average_words"] - previous["average_words"],
+            "verdict_count_changes": verdict_changes,
+            "longest_human_words_change": (
+                int(new_longest["words"]) - int(old_longest["words"])
+                if old_longest and new_longest else None
+            ),
+            "previous_longest_human": old_longest,
+            "current_longest_human": new_longest,
+        })
+    return comparisons
+
+
 def length_discrepancies(root: Path, tolerance: int = 0) -> list[dict[str, object]]:
     """Find analysis table word counts that differ from the matching corpus text.
 
@@ -359,10 +388,27 @@ def print_statistics(root: Path) -> None:
         print(f"{report['date']}: teksty z wynikiem {report['count']}; werdykty: {counts}; średnia długość: {average:.1f} słów; najdłuższy Human Written: {human_text}")
 
 
+def print_day_comparison(root: Path) -> None:
+    comparisons = compare_days(root)
+    if not comparisons:
+        print("Za mało dni z wynikami do porównania.")
+        return
+    for item in comparisons:
+        verdicts = ", ".join(
+            f"{name} {change:+d}" for name, change in item["verdict_count_changes"].items()
+        ) or "bez zmian"
+        longest = item["longest_human_words_change"]
+        longest_text = "brak porównania" if longest is None else f"{longest:+d} słów"
+        print(f"{item['from_date']} → {item['to_date']}: wyniki {item['count_change']:+d}; "
+              f"średnia długość {item['average_words_change']:+.1f}; werdykty: {verdicts}; "
+              f"najdłuższy Human Written: {longest_text}")
+
+
 def main() -> int:
     root = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description="Walidacja i statystyki korpusu")
     parser.add_argument("--statystyki", action="store_true", help="pokaż statystyki wyników korpusu per dzień")
+    parser.add_argument("--porownaj-dni", action="store_true", help="porównaj statystyki kolejnych dni wyników")
     parser.add_argument("--trend-dlugosci", action="store_true", help="pokaż trend długości tekstu względem poziomu werdyktu")
     parser.add_argument("--rozbieznosci-dlugosci", action="store_true", help="wykryj różnice długości z tabel wyników względem treści")
     parser.add_argument("--audyt-wynikow", action="store_true", help="sprawdź powtórzone wpisy i brakujące pliki próbek w tabelach wyników")
@@ -370,6 +416,9 @@ def main() -> int:
     args = parser.parse_args()
     if args.statystyki:
         print_statistics(root)
+        return 0
+    if args.porownaj_dni:
+        print_day_comparison(root)
         return 0
     if args.trend_dlugosci:
         for day in length_verdict_trend(root):
