@@ -84,8 +84,28 @@ class StatisticsTests(unittest.TestCase):
             self.assertEqual(length_discrepancies(root), [{
                 "date": "2026-12-25", "path": "001 próbka", "filename": "001-probka.md",
                 "recorded_words": 5, "actual_words": 3, "difference": 2,
+                "issue": "rozbieżna liczba słów",
             }])
             self.assertEqual(length_discrepancies(root, tolerance=2), [])
+
+    def test_matches_variant_by_filename_and_reports_ambiguous_number(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "teksty").mkdir()
+            for name, body in (("015-dialog.md", "Pex i senis."),
+                               ("015-dialog-modyfikacja-1.md", "Pex i senis oraz test."),
+                               ("020-probka.md", "Krótki tekst."),
+                               ("020-powtorka-probka.md", "Dłuższy tekst.")):
+                (root / "teksty" / name).write_text(
+                    f"# Tekst\n## Tekst do testu\n{body}\n", encoding="utf-8")
+            (root / "ANALIZA-DZIEN-1.md").write_text(
+                "# Dzień 1 (2026-12-25)\n| Tekst | Słowa | Werdykt | x |\n|---|---:|---|---|\n"
+                "| 015 dialog modyfikacja 1 | 4 | Human Written | x |\n"
+                "| 020 nieznane | 2 | AI Generated | x |\n", encoding="utf-8")
+            report = length_discrepancies(root)
+            self.assertEqual(report[0]["filename"], "015-dialog-modyfikacja-1.md")
+            self.assertEqual(report[1]["issue"], "niejednoznaczne dopasowanie")
+            self.assertEqual(report[1]["candidates"], ["020-powtorka-probka.md", "020-probka.md"])
 
     def test_length_discrepancy_tolerance_must_be_nonnegative(self):
         with self.assertRaises(ValueError):

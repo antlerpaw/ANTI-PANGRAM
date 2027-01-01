@@ -128,9 +128,10 @@ def file_report(directory: Path) -> dict[str, object]:
     for day in corpus_statistics(directory.parent):
         daily.append({"date": day["date"], "count": day["count"], "verdicts": dict(day["verdicts"]),
                       "average_words": day["average_words"], "longest_human": day["longest_human"], "items": day["items"]})
+    discrepancies = length_discrepancies(directory.parent)
     return {"files": files, "errors": errors, "warnings": warnings,
             "statistics": {"file_count": count, "error_count": len(errors), "warning_count": len(warnings),
-                           "per_day": daily}}
+                           "per_day": daily}, "length_discrepancies": discrepancies}
 
 
 def corpus_statistics(root: Path) -> list[dict[str, object]]:
@@ -238,12 +239,12 @@ def length_discrepancies(root: Path, tolerance: int = 0) -> list[dict[str, objec
     """
     if tolerance < 0:
         raise ValueError("tolerance must be nonnegative")
-    corpus: dict[int, tuple[str, int]] = {}
+    corpus: dict[int, list[tuple[Path, int]]] = defaultdict(list)
     for path in sorted((root / "teksty").glob("*.md")):
         match = NUMBER_RE.match(path.name)
         body = extract_test_text(path.read_text(encoding="utf-8"))
         if match and body is not None:
-            corpus.setdefault(int(match.group(1)), (path.name, count_words(body)))
+            corpus[int(match.group(1))].append((path, count_words(body)))
 
     discrepancies = []
     for day in corpus_statistics(root):
@@ -251,13 +252,28 @@ def length_discrepancies(root: Path, tolerance: int = 0) -> list[dict[str, objec
             match = re.match(r"(\d{3})\b", str(item["path"]))
             if not match or int(match.group(1)) not in corpus:
                 continue
-            filename, actual = corpus[int(match.group(1))]
+            candidates = corpus[int(match.group(1))]
+            label = str(item["path"])
+            # Prefer a filename stem whose normalized words match the table label.
+            normalized_label = normalized_text_hash(label)
+            exact = [entry for entry in candidates if normalized_text_hash(entry[0].stem) == normalized_label]
+            if len(exact) == 1:
+                selected = exact[0]
+            elif len(candidates) == 1:
+                selected = candidates[0]
+            else:
+                discrepancies.append({"date": day["date"], "path": label, "filename": None,
+                                      "recorded_words": int(item["words"]), "actual_words": None,
+                                      "difference": None, "issue": "niejednoznaczne dopasowanie",
+                                      "candidates": [entry[0].name for entry in candidates]})
+                continue
+            filename, actual = selected[0].name, selected[1]
             recorded = int(item["words"])
             difference = recorded - actual
             if abs(difference) > tolerance:
                 discrepancies.append({"date": day["date"], "path": item["path"], "filename": filename,
                                       "recorded_words": recorded, "actual_words": actual,
-                                      "difference": difference})
+                                      "difference": difference, "issue": "rozbieżna liczba słów"})
     return discrepancies
 
 
@@ -334,7 +350,13 @@ def main() -> int:
         print(f"OSTRZEŻENIE: {warning}")
     for error in errors:
         print(f"BŁĄD: {error}")
-    print(f"Ostrzeżenia: {len(warnings)}; błędy strukturalne: {len(errors)}")
+    discrepancies = report["length_discrepancies"]
+    for item in discrepancies:
+        if item["issue"] == "rozbieżna liczba słów":
+            print(f"ROZJAZD: {item['date']}: {item['path']} ({item['filename']}): tabela {item['recorded_words']}, tekst {item['actual_words']} ({item['difference']:+d})")
+        else:
+            print(f"NIEJEDNOZNACZNE: {item['date']}: {item['path']}: {', '.join(item['candidates'])}")
+    print(f"Ostrzeżenia: {len(warnings)}; rozjazdy długości: {len(discrepancies)}; błędy strukturalne: {len(errors)}")
     return 1 if errors else 0
 
 
