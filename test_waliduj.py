@@ -2,7 +2,7 @@ import unittest
 import tempfile
 from pathlib import Path
 
-from waliduj import count_words, corpus_statistics, declared_counts, extract_test_text, file_report, length_discrepancies, length_verdict_trend, normalized_text_hash, validate
+from waliduj import count_words, corpus_statistics, declared_counts, extract_test_text, file_report, length_discrepancies, length_verdict_trend, normalized_text_hash, result_audit, validate
 
 
 class CountWordsTests(unittest.TestCase):
@@ -72,6 +72,24 @@ class ValidationTests(unittest.TestCase):
 
 
 class StatisticsTests(unittest.TestCase):
+    def test_result_audit_finds_duplicate_rows_and_orphan_sample_ids(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "teksty").mkdir()
+            (root / "teksty" / "001-probka.md").write_text(
+                "# Tekst\n## Tekst do testu\nPex i senis.\n", encoding="utf-8")
+            (root / "README.md").write_text("# Korpus\n", encoding="utf-8")
+            (root / "ANALIZA-DZIEN-1.md").write_text(
+                "# Dzień 1 (2026-12-25)\n| Tekst | Słowa | Werdykt |\n|---|---:|---|\n"
+                "| 001 próbka | 3 | Human Written |\n| 001 próbka | 3 | Human Written |\n"
+                "| 009 brak | 4 | AI Generated |\n", encoding="utf-8")
+            audit = result_audit(root)
+            self.assertEqual(audit["result_count"], 3)
+            self.assertEqual(audit["distinct_sample_numbers"], 2)
+            self.assertEqual(audit["duplicate_sample_rows"], [
+                {"date": "2026-12-25", "path": "001 próbka", "count": 2}])
+            self.assertEqual(audit["missing_sample_files"][0]["path"], "009 brak")
+
     def test_finds_analysis_length_mismatch_and_respects_tolerance(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -136,12 +154,12 @@ class StatisticsTests(unittest.TestCase):
     def test_reads_results_from_real_corpus(self):
         root = Path(__file__).resolve().parent
         reports = corpus_statistics(root)
-        self.assertEqual(len(reports), 7)
+        self.assertEqual(len(reports), 8)
         final_day = reports[-1]
-        self.assertEqual(final_day["date"], "2026-12-31")
-        self.assertEqual(final_day["count"], 9)
-        self.assertEqual(final_day["longest_human"]["path"], "068 środek segmentu AI")
-        self.assertEqual(final_day["longest_human"]["words"], 192)
+        self.assertEqual(final_day["date"], "2027-01-01")
+        self.assertEqual(final_day["count"], 8)
+        self.assertEqual(final_day["longest_human"]["path"], "078 = 076 ogon")
+        self.assertEqual(final_day["longest_human"]["words"], 222)
 
     def test_length_verdict_trend_reports_rank_association_and_group_means(self):
         with tempfile.TemporaryDirectory() as temporary:

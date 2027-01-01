@@ -131,7 +131,51 @@ def file_report(directory: Path) -> dict[str, object]:
     discrepancies = length_discrepancies(directory.parent)
     return {"files": files, "errors": errors, "warnings": warnings,
             "statistics": {"file_count": count, "error_count": len(errors), "warning_count": len(warnings),
-                           "per_day": daily}, "length_discrepancies": discrepancies}
+                           "per_day": daily}, "length_discrepancies": discrepancies,
+            "result_audit": result_audit(directory.parent)}
+
+
+def result_audit(root: Path) -> dict[str, object]:
+    """Check analysis result rows for duplicate labels and missing sample IDs.
+
+    This checks the link between a reported result and its numbered pex/senis
+    sample file; exact variant matching remains the job of length_discrepancies.
+    """
+    known_numbers = set()
+    for path in sorted((root / "teksty").glob("*.md")):
+        match = NUMBER_RE.match(path.name)
+        if match:
+            known_numbers.add(int(match.group(1)))
+
+    rows: list[dict[str, object]] = []
+    readme_dates = set(DATE_RE.findall((root / "README.md").read_text(encoding="utf-8"))) if (root / "README.md").exists() else set()
+    for analysis in sorted(root.glob("ANALIZA-DZIEN-*.md")):
+        lines = analysis.read_text(encoding="utf-8").splitlines()
+        date_match = re.search(r"\d{4}-\d{2}-\d{2}", lines[0]) if lines else None
+        if not date_match:
+            continue
+        day = date_match.group(0)
+        if readme_dates and day not in readme_dates:
+            continue
+        for line in lines:
+            if not line.startswith("|"):
+                continue
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            offset = 1 if cells and cells[0].isdigit() and len(cells) > 1 and re.match(r"\d{3}\b", cells[1]) else 0
+            if len(cells) <= offset + 2 or not re.match(r"\d{3}\b", cells[offset]):
+                continue
+            number = int(cells[offset][:3])
+            if not cells[offset + 2]:
+                continue
+            rows.append({"date": day, "path": cells[offset], "number": number,
+                         "verdict": cells[offset + 2]})
+
+    counts = Counter((str(row["date"]), str(row["path"]).casefold()) for row in rows)
+    duplicates = [{"date": day, "path": path, "count": count}
+                  for (day, path), count in sorted(counts.items()) if count > 1]
+    missing = [row for row in rows if int(row["number"]) not in known_numbers]
+    return {"result_count": len(rows), "distinct_sample_numbers": len({row["number"] for row in rows}),
+            "duplicate_sample_rows": duplicates, "missing_sample_files": missing}
 
 
 def corpus_statistics(root: Path) -> list[dict[str, object]]:
@@ -321,6 +365,7 @@ def main() -> int:
     parser.add_argument("--statystyki", action="store_true", help="pokaż statystyki wyników korpusu per dzień")
     parser.add_argument("--trend-dlugosci", action="store_true", help="pokaż trend długości tekstu względem poziomu werdyktu")
     parser.add_argument("--rozbieznosci-dlugosci", action="store_true", help="wykryj różnice długości z tabel wyników względem treści")
+    parser.add_argument("--audyt-wynikow", action="store_true", help="sprawdź powtórzone wpisy i brakujące pliki próbek w tabelach wyników")
     parser.add_argument("--json", action="store_true", help="wypisz maszynowy raport JSON")
     args = parser.parse_args()
     if args.statystyki:
@@ -340,6 +385,16 @@ def main() -> int:
         for item in discrepancies:
             print(f"{item['date']}: {item['path']} — tabela {item['recorded_words']}, tekst {item['actual_words']} ({item['difference']:+d})")
         return 0
+    if args.audyt_wynikow:
+        audit = result_audit(root)
+        print(f"Wpisy wyników: {audit['result_count']}; unikalne numery próbek: {audit['distinct_sample_numbers']}")
+        for item in audit["duplicate_sample_rows"]:
+            print(f"POWTÓRZONY WPIS: {item['date']}: {item['path']}, {item['count']} wiersze")
+        for item in audit["missing_sample_files"]:
+            print(f"BRAK PLIKU: {item['date']}: {item['path']}")
+        if not audit["duplicate_sample_rows"] and not audit["missing_sample_files"]:
+            print("Brak powtórzonych wpisów i brakujących plików próbek.")
+        return 1 if audit["duplicate_sample_rows"] or audit["missing_sample_files"] else 0
     report = file_report(root / "teksty")
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
