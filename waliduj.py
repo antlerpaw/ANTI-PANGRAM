@@ -20,6 +20,14 @@ DECLARED_RE = re.compile(r"(?<!\d)(\d+)\s+s(?:łowa|łowo|łów|lowa|lowo|low)\b
 RESULT_RE = re.compile(r"\b(Human Written|Mostly Human|Possibly human|AI Generated|AI Detected|Possibly AI)\b")
 DATE_RE = re.compile(r"^- (\d{4}-\d{2}-\d{2}):")
 ENTRY_RE = re.compile(r"(?:tekst\s+)?(\d{3})(?:\s|[-,])", re.IGNORECASE)
+VERDICT_LEVELS = {
+    "Human Written": 0,
+    "Mostly Human": 1,
+    "Possibly human": 2,
+    "Possibly AI": 3,
+    "AI Detected": 4,
+    "AI Generated": 5,
+}
 
 
 def extract_test_text(markdown: str) -> str | None:
@@ -192,6 +200,60 @@ def corpus_statistics(root: Path) -> list[dict[str, object]]:
     return reports
 
 
+def length_verdict_trend(root: Path) -> list[dict[str, object]]:
+    """Summarize the association between text length and verdict per day.
+
+    Returns Spearman rank correlation (with average ranks for ties) and the
+    mean word count at each verdict level. The measure is descriptive only.
+    """
+    reports = []
+    for day in corpus_statistics(root):
+        items = [item for item in day["items"] if item["verdict"] in VERDICT_LEVELS]
+        if len(items) < 2:
+            correlation = None
+        else:
+            word_ranks = _average_ranks([int(item["words"]) for item in items])
+            verdict_ranks = _average_ranks([VERDICT_LEVELS[str(item["verdict"])] for item in items])
+            correlation = _pearson(word_ranks, verdict_ranks)
+        groups: dict[str, list[int]] = defaultdict(list)
+        for item in items:
+            groups[str(item["verdict"])].append(int(item["words"]))
+        reports.append({
+            "date": day["date"],
+            "count": len(items),
+            "spearman_length_verdict": correlation,
+            "mean_words_by_verdict": {
+                verdict: sum(lengths) / len(lengths)
+                for verdict, lengths in sorted(groups.items(), key=lambda pair: VERDICT_LEVELS[pair[0]])
+            },
+        })
+    return reports
+
+
+def _average_ranks(values: list[int]) -> list[float]:
+    ordered = sorted(enumerate(values), key=lambda pair: pair[1])
+    ranks = [0.0] * len(values)
+    start = 0
+    while start < len(ordered):
+        end = start + 1
+        while end < len(ordered) and ordered[end][1] == ordered[start][1]:
+            end += 1
+        average = (start + 1 + end) / 2
+        for index, _ in ordered[start:end]:
+            ranks[index] = average
+        start = end
+    return ranks
+
+
+def _pearson(left: list[float], right: list[float]) -> float | None:
+    left_mean, right_mean = sum(left) / len(left), sum(right) / len(right)
+    numerator = sum((x - left_mean) * (y - right_mean) for x, y in zip(left, right))
+    left_sum = sum((x - left_mean) ** 2 for x in left)
+    right_sum = sum((y - right_mean) ** 2 for y in right)
+    denominator = (left_sum * right_sum) ** 0.5
+    return numerator / denominator if denominator else None
+
+
 def print_statistics(root: Path) -> None:
     reports = corpus_statistics(root)
     print("Statystyki korpusu (wyniki jawnie zapisane w README.md / ANALIZA-*.md)")
@@ -210,10 +272,18 @@ def main() -> int:
     root = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description="Walidacja i statystyki korpusu")
     parser.add_argument("--statystyki", action="store_true", help="pokaż statystyki wyników korpusu per dzień")
+    parser.add_argument("--trend-dlugosci", action="store_true", help="pokaż trend długości tekstu względem poziomu werdyktu")
     parser.add_argument("--json", action="store_true", help="wypisz maszynowy raport JSON")
     args = parser.parse_args()
     if args.statystyki:
         print_statistics(root)
+        return 0
+    if args.trend_dlugosci:
+        for day in length_verdict_trend(root):
+            value = day["spearman_length_verdict"]
+            shown = "brak" if value is None else f"{value:+.3f}"
+            means = ", ".join(f"{name}: {average:.1f}" for name, average in day["mean_words_by_verdict"].items()) or "brak"
+            print(f"{day['date']}: n={day['count']}; rho={shown}; średnia długość wg werdyktu: {means}")
         return 0
     report = file_report(root / "teksty")
     if args.json:

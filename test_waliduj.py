@@ -2,7 +2,7 @@ import unittest
 import tempfile
 from pathlib import Path
 
-from waliduj import count_words, corpus_statistics, declared_counts, extract_test_text, file_report, normalized_text_hash, validate
+from waliduj import count_words, corpus_statistics, declared_counts, extract_test_text, file_report, length_verdict_trend, normalized_text_hash, validate
 
 
 class CountWordsTests(unittest.TestCase):
@@ -103,6 +103,37 @@ class StatisticsTests(unittest.TestCase):
         self.assertEqual(final_day["count"], 9)
         self.assertEqual(final_day["longest_human"]["path"], "068 środek segmentu AI")
         self.assertEqual(final_day["longest_human"]["words"], 192)
+
+    def test_length_verdict_trend_reports_rank_association_and_group_means(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "teksty").mkdir()
+            samples = (("001", "Human Written", 2), ("002", "Mostly Human", 4), ("003", "AI Generated", 8))
+            for identifier, _, words in samples:
+                body = " ".join(["token"] * words)
+                (root / "teksty" / f"{identifier}-probka.md").write_text(
+                    f"# Tekst\n## Tekst do testu\n{body}\n", encoding="utf-8")
+            rows = "".join(f"| {identifier} próbka | {words} | {verdict} | x |\n" for identifier, verdict, words in samples)
+            (root / "ANALIZA-DZIEN-1.md").write_text(
+                "# Dzień 1 (2026-12-25)\n| Tekst | Słowa | Werdykt | x |\n|---|---:|---|---|\n" + rows,
+                encoding="utf-8")
+            trend = length_verdict_trend(root)
+            self.assertEqual(len(trend), 1)
+            self.assertAlmostEqual(trend[0]["spearman_length_verdict"], 1.0)
+            self.assertEqual(trend[0]["mean_words_by_verdict"], {
+                "Human Written": 2.0, "Mostly Human": 4.0, "AI Generated": 8.0})
+
+    def test_length_verdict_trend_is_none_when_values_cannot_correlate(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "teksty").mkdir()
+            for identifier in ("001", "002"):
+                (root / "teksty" / f"{identifier}-probka.md").write_text(
+                    "# Tekst\n## Tekst do testu\nDwa słowa.\n", encoding="utf-8")
+            (root / "ANALIZA-DZIEN-1.md").write_text(
+                "# Dzień 1 (2026-12-25)\n| Tekst | Słowa | Werdykt | x |\n|---|---:|---|---|\n"
+                "| 001 próbka | 2 | Human Written | x |\n| 002 próbka | 2 | AI Generated | x |\n", encoding="utf-8")
+            self.assertIsNone(length_verdict_trend(root)[0]["spearman_length_verdict"])
 
 
 if __name__ == "__main__":
