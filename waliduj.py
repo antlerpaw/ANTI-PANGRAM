@@ -6,6 +6,9 @@ from __future__ import annotations
 import re
 import sys
 import argparse
+import hashlib
+import json
+import unicodedata
 from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
@@ -38,6 +41,13 @@ def count_words(text: str) -> int:
     return sum(bool(re.search(r"\w", token, re.UNICODE)) for token in text.split())
 
 
+def normalized_text_hash(text: str) -> str:
+    """Hash case-folded text with punctuation and whitespace normalized."""
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    normalized = " ".join(re.findall(r"\w+", normalized, flags=re.UNICODE))
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
 def declared_counts(path: Path, markdown: str) -> list[int]:
     filename_count = re.search(r"-(\d+)$", path.stem)
     values = [int(filename_count.group(1))] if filename_count and int(filename_count.group(1)) >= 100 else []
@@ -55,6 +65,7 @@ def validate(directory: Path) -> tuple[list[str], list[str], int]:
     warnings: list[str] = []
     files = sorted(directory.glob("*.md"))
     by_number: dict[int, list[Path]] = {}
+    by_content: dict[str, list[Path]] = {}
 
     for path in files:
         match = NUMBER_RE.match(path.name)
@@ -70,6 +81,7 @@ def validate(directory: Path) -> tuple[list[str], list[str], int]:
             continue
 
         actual = count_words(test_text)
+        by_content.setdefault(normalized_text_hash(test_text), []).append(path)
         expected_values = declared_counts(path, markdown)
         if expected_values and actual not in expected_values:
             expected = "/".join(map(str, expected_values))
@@ -82,7 +94,35 @@ def validate(directory: Path) -> tuple[list[str], list[str], int]:
         bases = [p for p in paths if "modyfikacja" not in p.name]
         if len(bases) > 1:
             errors.append(f"duplikat numeru {number:03d}: " + ", ".join(p.name for p in paths))
+    for paths in by_content.values():
+        if len(paths) < 2:
+            continue
+        if any(re.search(r"(?:modyfikacja|powtorka)", path.stem, re.IGNORECASE) for path in paths):
+            continue
+        errors.append("duplikat treści: " + ", ".join(path.name for path in paths))
     return errors, warnings, len(files)
+
+
+def file_report(directory: Path) -> dict[str, object]:
+    """Return JSON-ready per-file validation details and aggregate diagnostics."""
+    errors, warnings, count = validate(directory)
+    files = []
+    for path in sorted(directory.glob("*.md")):
+        markdown = path.read_text(encoding="utf-8")
+        body = extract_test_text(markdown)
+        actual = count_words(body) if body is not None else None
+        expected = declared_counts(path, markdown)
+        file_errors = [message for message in errors if str(path) in message and ("deklaruje sekcję" in message or "duplikat" in message)]
+        file_warnings = [message for message in warnings if str(path) in message]
+        files.append({"path": path.name, "has_test_text": body is not None, "word_count": actual,
+                      "declared_word_counts": expected, "errors": file_errors, "warnings": file_warnings})
+    daily = []
+    for day in corpus_statistics(directory.parent):
+        daily.append({"date": day["date"], "count": day["count"], "verdicts": dict(day["verdicts"]),
+                      "average_words": day["average_words"], "longest_human": day["longest_human"], "items": day["items"]})
+    return {"files": files, "errors": errors, "warnings": warnings,
+            "statistics": {"file_count": count, "error_count": len(errors), "warning_count": len(warnings),
+                           "per_day": daily}}
 
 
 def corpus_statistics(root: Path) -> list[dict[str, object]]:
@@ -170,11 +210,16 @@ def main() -> int:
     root = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description="Walidacja i statystyki korpusu")
     parser.add_argument("--statystyki", action="store_true", help="pokaż statystyki wyników korpusu per dzień")
+    parser.add_argument("--json", action="store_true", help="wypisz maszynowy raport JSON")
     args = parser.parse_args()
     if args.statystyki:
         print_statistics(root)
         return 0
-    errors, warnings, count = validate(root / "teksty")
+    report = file_report(root / "teksty")
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 1 if report["errors"] else 0
+    errors, warnings, count = report["errors"], report["warnings"], report["statistics"]["file_count"]
     print(f"Pliki: {count}")
     for warning in warnings:
         print(f"OSTRZEŻENIE: {warning}")

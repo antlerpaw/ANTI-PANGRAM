@@ -2,7 +2,7 @@ import unittest
 import tempfile
 from pathlib import Path
 
-from waliduj import count_words, corpus_statistics, declared_counts, extract_test_text
+from waliduj import count_words, corpus_statistics, declared_counts, extract_test_text, file_report, normalized_text_hash, validate
 
 
 class CountWordsTests(unittest.TestCase):
@@ -28,6 +28,47 @@ class ParsingTests(unittest.TestCase):
     def test_reads_count_from_title_and_filename(self):
         path = Path("071-scena-156.md")
         self.assertEqual(declared_counts(path, "# Tekst 071, 150 słów"), [156, 150])
+
+    def test_normalized_hash_ignores_case_punctuation_and_spacing(self):
+        self.assertEqual(normalized_text_hash("Zażółć, gęślą!"), normalized_text_hash("ZAŻÓŁĆ gęślą"))
+
+
+class ValidationTests(unittest.TestCase):
+    def test_duplicate_content_is_reported(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            for name, body in (("001-a.md", "Ala ma kota."), ("002-b.md", "ALA, ma\nkota!")):
+                (directory / name).write_text(f"# Tytuł\n## Tekst do testu\n{body}\n", encoding="utf-8")
+            errors, warnings, count = validate(directory)
+            self.assertEqual(count, 2)
+            self.assertFalse(warnings)
+            self.assertTrue(any(error.startswith("duplikat treści:") for error in errors))
+
+    def test_known_modification_variant_is_exempt(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            for name in ("001-baza.md", "002-modyfikacja-1.md"):
+                (directory / name).write_text("# Tytuł\n## Tekst do testu\nPex i senis.\n", encoding="utf-8")
+            errors, _, _ = validate(directory)
+            self.assertFalse(any("duplikat treści" in error for error in errors))
+
+    def test_known_repeat_variant_is_exempt(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            for name in ("015-dialog.md", "020-powtorka-015.md"):
+                (directory / name).write_text("# Tytuł\n## Tekst do testu\nPex i senis.\n", encoding="utf-8")
+            errors, _, _ = validate(directory)
+            self.assertFalse(any("duplikat treści" in error for error in errors))
+
+    def test_json_report_has_files_diagnostics_and_daily_statistics(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "teksty").mkdir()
+            (root / "teksty" / "001-probka.md").write_text("# Tytuł\n## Tekst do testu\nPex i senis.\n", encoding="utf-8")
+            report = file_report(root / "teksty")
+            self.assertEqual(report["statistics"]["file_count"], 1)
+            self.assertEqual(report["files"][0]["path"], "001-probka.md")
+            self.assertEqual(report["statistics"]["per_day"], [])
 
 
 class StatisticsTests(unittest.TestCase):
