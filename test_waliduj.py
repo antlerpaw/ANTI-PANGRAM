@@ -2,7 +2,7 @@ import unittest
 import tempfile
 from pathlib import Path
 
-from waliduj import count_words, corpus_statistics, declared_counts, extract_test_text, file_report, length_verdict_trend, normalized_text_hash, validate
+from waliduj import count_words, corpus_statistics, declared_counts, extract_test_text, file_report, length_discrepancies, length_verdict_trend, normalized_text_hash, validate
 
 
 class CountWordsTests(unittest.TestCase):
@@ -72,6 +72,25 @@ class ValidationTests(unittest.TestCase):
 
 
 class StatisticsTests(unittest.TestCase):
+    def test_finds_analysis_length_mismatch_and_respects_tolerance(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "teksty").mkdir()
+            (root / "teksty" / "001-probka.md").write_text(
+                "# Tekst\n## Tekst do testu\nAla ma kota.\n", encoding="utf-8")
+            (root / "ANALIZA-DZIEN-1.md").write_text(
+                "# Dzień 1 (2026-12-25)\n| Tekst | Słowa | Werdykt | x |\n|---|---:|---|---|\n"
+                "| 001 próbka | 5 | Human Written | x |\n", encoding="utf-8")
+            self.assertEqual(length_discrepancies(root), [{
+                "date": "2026-12-25", "path": "001 próbka", "filename": "001-probka.md",
+                "recorded_words": 5, "actual_words": 3, "difference": 2,
+            }])
+            self.assertEqual(length_discrepancies(root, tolerance=2), [])
+
+    def test_length_discrepancy_tolerance_must_be_nonnegative(self):
+        with self.assertRaises(ValueError):
+            length_discrepancies(Path("."), tolerance=-1)
+
     def test_reads_fixture_analysis_table_and_keeps_missing_results_out(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

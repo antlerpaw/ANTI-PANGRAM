@@ -230,6 +230,37 @@ def length_verdict_trend(root: Path) -> list[dict[str, object]]:
     return reports
 
 
+def length_discrepancies(root: Path, tolerance: int = 0) -> list[dict[str, object]]:
+    """Find analysis table word counts that differ from the matching corpus text.
+
+    A nonnegative tolerance can be used when the analysis and validator use
+    slightly different tokenization conventions.
+    """
+    if tolerance < 0:
+        raise ValueError("tolerance must be nonnegative")
+    corpus: dict[int, tuple[str, int]] = {}
+    for path in sorted((root / "teksty").glob("*.md")):
+        match = NUMBER_RE.match(path.name)
+        body = extract_test_text(path.read_text(encoding="utf-8"))
+        if match and body is not None:
+            corpus.setdefault(int(match.group(1)), (path.name, count_words(body)))
+
+    discrepancies = []
+    for day in corpus_statistics(root):
+        for item in day["items"]:
+            match = re.match(r"(\d{3})\b", str(item["path"]))
+            if not match or int(match.group(1)) not in corpus:
+                continue
+            filename, actual = corpus[int(match.group(1))]
+            recorded = int(item["words"])
+            difference = recorded - actual
+            if abs(difference) > tolerance:
+                discrepancies.append({"date": day["date"], "path": item["path"], "filename": filename,
+                                      "recorded_words": recorded, "actual_words": actual,
+                                      "difference": difference})
+    return discrepancies
+
+
 def _average_ranks(values: list[int]) -> list[float]:
     ordered = sorted(enumerate(values), key=lambda pair: pair[1])
     ranks = [0.0] * len(values)
@@ -273,6 +304,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Walidacja i statystyki korpusu")
     parser.add_argument("--statystyki", action="store_true", help="pokaż statystyki wyników korpusu per dzień")
     parser.add_argument("--trend-dlugosci", action="store_true", help="pokaż trend długości tekstu względem poziomu werdyktu")
+    parser.add_argument("--rozbieznosci-dlugosci", action="store_true", help="wykryj różnice długości z tabel wyników względem treści")
     parser.add_argument("--json", action="store_true", help="wypisz maszynowy raport JSON")
     args = parser.parse_args()
     if args.statystyki:
@@ -284,6 +316,13 @@ def main() -> int:
             shown = "brak" if value is None else f"{value:+.3f}"
             means = ", ".join(f"{name}: {average:.1f}" for name, average in day["mean_words_by_verdict"].items()) or "brak"
             print(f"{day['date']}: n={day['count']}; rho={shown}; średnia długość wg werdyktu: {means}")
+        return 0
+    if args.rozbieznosci_dlugosci:
+        discrepancies = length_discrepancies(root)
+        if not discrepancies:
+            print("Brak rozbieżności długości.")
+        for item in discrepancies:
+            print(f"{item['date']}: {item['path']} — tabela {item['recorded_words']}, tekst {item['actual_words']} ({item['difference']:+d})")
         return 0
     report = file_report(root / "teksty")
     if args.json:
