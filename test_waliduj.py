@@ -270,6 +270,42 @@ class StatisticsTests(unittest.TestCase):
                 self.assertEqual(waliduj.main(), 0)
             self.assertEqual(output.getvalue(), "Brak rozbieżności długości.\n")
 
+    def test_discrepancy_csv_file_includes_both_issue_types(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "teksty").mkdir()
+            for name in ('001-pierwszy, "a".md', "001-drugi.md", "002-jeden.md"):
+                (root / "teksty" / name).write_text(
+                    "# Tekst\n## Tekst do testu\nPex i senis.\n", encoding="utf-8")
+            (root / "ANALIZA-DZIEN-1.md").write_text(
+                "# Dzień 1 (2026-12-25)\n"
+                '| 001 nieznany, "wariant" | 3 | Human Written | x |\n'
+                "| 002 jeden | 5 | Human Written | x |\n", encoding="utf-8")
+            target = root / "raport.csv"
+            with patch.object(waliduj, "__file__", str(root / "waliduj.py")), \
+                 patch("sys.argv", ["waliduj.py", "--rozbieznosci-dlugosci-csv", str(target)]):
+                self.assertEqual(waliduj.main(), 0)
+            with target.open(encoding="utf-8", newline="") as source:
+                rows = list(csv.reader(source))
+            self.assertEqual(rows[0], ["dzien", "etykieta", "plik", "slowa_tabela", "slowa_tekst",
+                                       "roznica", "problem", "kandydaci_json"])
+            self.assertEqual(rows[1][:7], ["2026-12-25", '001 nieznany, "wariant"', "", "3", "", "",
+                                          "niejednoznaczne dopasowanie"])
+            self.assertEqual(json.loads(rows[1][7]), ["001-drugi.md", '001-pierwszy, "a".md'])
+            self.assertEqual(rows[2], ["2026-12-25", "002 jeden", "002-jeden.md", "5", "3", "2",
+                                       "rozbieżna liczba słów", ""])
+
+    def test_discrepancy_csv_stdout_empty_has_only_header(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = io.StringIO(newline="")
+            with patch.object(waliduj, "__file__", str(Path(temporary) / "waliduj.py")), \
+                 patch("sys.argv", ["waliduj.py", "--rozbieznosci-dlugosci-csv", "-"]), \
+                 patch("sys.stdout", output):
+                self.assertEqual(waliduj.main(), 0)
+            self.assertEqual(list(csv.reader(io.StringIO(output.getvalue(), newline=""))),
+                             [["dzien", "etykieta", "plik", "slowa_tabela", "slowa_tekst",
+                               "roznica", "problem", "kandydaci_json"]])
+
     def test_reads_fixture_analysis_table_and_keeps_missing_results_out(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

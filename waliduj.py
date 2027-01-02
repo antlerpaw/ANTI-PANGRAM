@@ -498,6 +498,18 @@ def print_length_discrepancy(item: dict[str, object]) -> None:
         print(f"NIEJEDNOZNACZNE: {item['date']}: {item['path']}: {', '.join(item['candidates'])}")
 
 
+def write_length_discrepancies_csv(root: Path, output) -> None:
+    """Write numerical discrepancies and unresolved matches as CSV."""
+    writer = csv.writer(output)
+    writer.writerow(("dzien", "etykieta", "plik", "slowa_tabela", "slowa_tekst",
+                     "roznica", "problem", "kandydaci_json"))
+    for item in length_discrepancies(root):
+        candidates = item.get("candidates")
+        writer.writerow((item["date"], item["path"], item["filename"],
+                         item["recorded_words"], item["actual_words"], item["difference"],
+                         item["issue"], json.dumps(candidates, ensure_ascii=False) if candidates is not None else ""))
+
+
 def main() -> int:
     root = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description="Walidacja i statystyki korpusu")
@@ -505,11 +517,19 @@ def main() -> int:
     parser.add_argument("--porownaj-dni", action="store_true", help="porównaj statystyki kolejnych dni wyników")
     parser.add_argument("--trend-dlugosci", action="store_true", help="pokaż trend długości tekstu względem poziomu werdyktu")
     parser.add_argument("--rozbieznosci-dlugosci", action="store_true", help="wykryj różnice długości z tabel wyników względem treści")
+    parser.add_argument("--rozbieznosci-dlugosci-csv", metavar="PLIK", help="zapisz rozbieżności długości jako CSV; - oznacza stdout")
     parser.add_argument("--audyt-wynikow", action="store_true", help="sprawdź powtórzone wpisy i brakujące pliki próbek w tabelach wyników")
     parser.add_argument("--raport-trendow", action="store_true", help="pokaż zbiorczy raport trendów wyników")
     parser.add_argument("--raport-trendow-csv", metavar="PLIK", help="zapisz wyniki trendów jako CSV; - oznacza stdout")
     parser.add_argument("--json", action="store_true", help="wypisz maszynowy raport JSON")
     args = parser.parse_args()
+    if args.rozbieznosci_dlugosci_csv is not None:
+        if args.rozbieznosci_dlugosci_csv == "-":
+            write_length_discrepancies_csv(root, sys.stdout)
+        else:
+            with open(args.rozbieznosci_dlugosci_csv, "w", encoding="utf-8", newline="") as output:
+                write_length_discrepancies_csv(root, output)
+        return 0
     if args.raport_trendow_csv is not None:
         if args.raport_trendow_csv == "-":
             write_trend_csv(root, sys.stdout)
