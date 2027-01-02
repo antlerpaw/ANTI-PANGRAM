@@ -1,8 +1,9 @@
 import unittest
+import json
 import tempfile
 from pathlib import Path
 
-from waliduj import compare_days, count_words, corpus_statistics, declared_counts, extract_test_text, file_report, length_discrepancies, length_verdict_trend, normalized_text_hash, result_audit, validate
+from waliduj import compare_days, count_words, corpus_statistics, declared_counts, extract_test_text, file_report, length_discrepancies, length_verdict_trend, normalized_text_hash, result_audit, trend_report, validate
 
 
 class CountWordsTests(unittest.TestCase):
@@ -72,6 +73,51 @@ class ValidationTests(unittest.TestCase):
 
 
 class StatisticsTests(unittest.TestCase):
+    def _trend_fixture(self, root, days=1):
+        (root / "teksty").mkdir()
+        for identifier in ("001", "002", "003"):
+            (root / "teksty" / f"{identifier}-probka.md").write_text(
+                "# Tekst\n## Tekst do testu\nPróbka testowa.\n", encoding="utf-8")
+        for index in range(days):
+            day = f"2027-01-0{index + 1}"
+            rows = ("| 001 próbka | 120 | Human Written | x |\n"
+                    "| 002 próbka | 150 | AI Generated | x |\n"
+                    "| 003 próbka | 180 | Mostly Human | x |\n")
+            (root / f"ANALIZA-DZIEN-{index + 1}.md").write_text(
+                f"# Dzień {index + 1} ({day})\n| Tekst | Słowa | Werdykt | x |\n|---|---:|---|---|\n{rows}", encoding="utf-8")
+
+    def test_trend_report_synthetic_data(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self._trend_fixture(root, days=2)
+            report = trend_report(root)
+            self.assertEqual(len(report["days"]), 2)
+            self.assertEqual(report["overall_best_human_written"]["words"], 120)
+            self.assertIsNone(report["length_ai_correlation"][0]["ai_percent_correlation"])
+            self.assertEqual(report["recommendation"]["target_words"], 120)
+
+    def test_trend_report_empty_data(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            report = trend_report(Path(temporary))
+            self.assertEqual(report["days"], [])
+            self.assertIsNone(report["overall_best_human_written"])
+            self.assertIsNone(report["recommendation"]["target_words"])
+
+    def test_trend_report_one_day_has_daily_and_overall_best(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self._trend_fixture(root, days=1)
+            report = trend_report(root)
+            self.assertEqual(report["days"][0]["best_human_written_words"], 120)
+            self.assertEqual(report["overall_best_human_written"]["date"], "2027-01-01")
+
+    def test_trend_report_json_round_trip(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self._trend_fixture(root)
+            report = trend_report(root)
+            self.assertEqual(json.loads(json.dumps(report, ensure_ascii=False)), report)
+
     def test_compares_adjacent_days_and_reports_changes(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

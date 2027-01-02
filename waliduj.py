@@ -304,6 +304,80 @@ def compare_days(root: Path) -> list[dict[str, object]]:
     return comparisons
 
 
+def trend_report(root: Path) -> dict[str, object]:
+    """Build a data-only trend report from recorded result tables and analyses."""
+    days = corpus_statistics(root)
+    daily = []
+    for day in days:
+        humans = [item for item in day["items"] if item["verdict"] == "Human Written"]
+        # Result tables currently store verdict and length, not AI percentage.
+        daily.append({"date": day["date"], "count": day["count"],
+                      "best_human_written_words": max((int(item["words"]) for item in humans), default=None),
+                      "best_human_written_path": max(humans, key=lambda item: int(item["words"]), default=None),
+                      "ai_percent": None})
+    all_human = [(int(item["words"]), str(day["date"]), str(item["path"]))
+                 for day in days for item in day["items"] if item["verdict"] == "Human Written"]
+    trend = length_verdict_trend(root)
+    correlations = [{"date": item["date"], "count": item["count"],
+                     "spearman_length_verdict": item["spearman_length_verdict"],
+                     "ai_percent_correlation": None} for item in trend]
+    # Detailed exchange outcomes are explicitly described in the dated analyses;
+    # parse only numeric before/after claims and their named location.
+    exchanges: Counter[str] = Counter()
+    improvements: Counter[str] = Counter()
+    for path in sorted(root.glob("ANALIZA-DZIEN-*.md")):
+        text = path.read_text(encoding="utf-8")
+        for line in text.splitlines():
+            if not re.search(r"wymian", line, re.IGNORECASE) or not re.search(r"\d+%", line):
+                continue
+            location = next((name for name in ("środka", "ogona", "głowy", "jednej repliki")
+                             if name in line.lower()), None)
+            if not location:
+                continue
+            kind = "wymiana " + location
+            exchanges[kind] += 1
+            values = [int(value) for value in re.findall(r"AI\s+(\d+)%", line)]
+            if re.search(r"(?:naprawi|obniż|usun\w*|popraw|lepsz)", line, re.IGNORECASE) and values:
+                improvements[kind] += 1
+    best = max(all_human, default=None)
+    recommendation = {"target_words": None, "exchange_strategy": None, "justification": "Brak wystarczających liczbowych danych."}
+    if all_human:
+        target = best[0]
+        # Determine exchange type with the most explicitly numeric improvements.
+        if improvements:
+            strategy, wins = improvements.most_common(1)[0]
+            recommendation = {"target_words": target, "exchange_strategy": strategy,
+                              "justification": f"Najlepszy Human Written ma {target} słów; opisano {wins} poprawy po strategii {strategy}."}
+        else:
+            recommendation = {"target_words": target, "exchange_strategy": None,
+                              "justification": f"Najlepszy zapis Human Written miał {target} słów; dane nie zawierają porównywalnych liczbowych wyników wymian."}
+    return {"days": daily,
+            "overall_best_human_written": ({"date": best[1], "path": best[2], "words": best[0]} if best else None),
+            "length_ai_correlation": correlations,
+            "exchange_improvements": [{"strategy": name, "described_cases": exchanges[name],
+                                       "improvements": improvements[name]} for name in sorted(exchanges)],
+            "recommendation": recommendation}
+
+
+def print_trend_report(report: dict[str, object]) -> None:
+    print("Raport trendów")
+    if not report["days"]:
+        print("Brak dni z wynikami.")
+    for day in report["days"]:
+        best = day["best_human_written_path"]
+        best_text = f"{best['path']} ({best['words']} słów)" if best else "brak"
+        corr = report["length_ai_correlation"]
+        correlation = next((x["spearman_length_verdict"] for x in corr if x["date"] == day["date"]), None)
+        shown = "brak danych" if correlation is None else f"{correlation:+.3f}"
+        print(f"{day['date']}: najlepszy Human Written: {best_text}; korelacja długość–werdykt (rho): {shown}; korelacja z AI%: brak danych")
+    overall = report["overall_best_human_written"]
+    print("Najlepszy wynik ogółem: " + (f"{overall['path']} — {overall['words']} słów ({overall['date']})" if overall else "brak"))
+    if report["exchange_improvements"]:
+        print("Wymiany: " + "; ".join(f"{x['strategy']}: poprawa {x['improvements']}/{x['described_cases']}" for x in report["exchange_improvements"]))
+    rec = report["recommendation"]
+    print(f"Następny test: {rec['target_words'] if rec['target_words'] is not None else 'brak celu'} słów; strategia: {rec['exchange_strategy'] or 'brak danych'} — {rec['justification']}")
+
+
 def length_discrepancies(root: Path, tolerance: int = 0) -> list[dict[str, object]]:
     """Find analysis table word counts that differ from the matching corpus text.
 
@@ -412,8 +486,16 @@ def main() -> int:
     parser.add_argument("--trend-dlugosci", action="store_true", help="pokaż trend długości tekstu względem poziomu werdyktu")
     parser.add_argument("--rozbieznosci-dlugosci", action="store_true", help="wykryj różnice długości z tabel wyników względem treści")
     parser.add_argument("--audyt-wynikow", action="store_true", help="sprawdź powtórzone wpisy i brakujące pliki próbek w tabelach wyników")
+    parser.add_argument("--raport-trendow", action="store_true", help="pokaż zbiorczy raport trendów wyników")
     parser.add_argument("--json", action="store_true", help="wypisz maszynowy raport JSON")
     args = parser.parse_args()
+    if args.raport_trendow:
+        report = trend_report(root)
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print_trend_report(report)
+        return 0
     if args.statystyki:
         print_statistics(root)
         return 0
