@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 import sys
 import argparse
+import csv
 import hashlib
 import json
 import unicodedata
@@ -359,6 +360,16 @@ def trend_report(root: Path) -> dict[str, object]:
             "recommendation": recommendation}
 
 
+def write_trend_csv(root: Path, output) -> None:
+    """Write recorded per-sample trend observations as CSV."""
+    writer = csv.writer(output)
+    writer.writerow(("dzien", "plik", "slowa", "wynik_ai_procent"))
+    for day in sorted(corpus_statistics(root), key=lambda item: item["date"]):
+        for item in day["items"]:
+            writer.writerow((day["date"], item.get("path"), item.get("words"),
+                             item.get("ai_percent")))
+
+
 def print_trend_report(report: dict[str, object]) -> None:
     print("Raport trendów")
     if not report["days"]:
@@ -487,8 +498,16 @@ def main() -> int:
     parser.add_argument("--rozbieznosci-dlugosci", action="store_true", help="wykryj różnice długości z tabel wyników względem treści")
     parser.add_argument("--audyt-wynikow", action="store_true", help="sprawdź powtórzone wpisy i brakujące pliki próbek w tabelach wyników")
     parser.add_argument("--raport-trendow", action="store_true", help="pokaż zbiorczy raport trendów wyników")
+    parser.add_argument("--raport-trendow-csv", metavar="PLIK", help="zapisz wyniki trendów jako CSV; - oznacza stdout")
     parser.add_argument("--json", action="store_true", help="wypisz maszynowy raport JSON")
     args = parser.parse_args()
+    if args.raport_trendow_csv is not None:
+        if args.raport_trendow_csv == "-":
+            write_trend_csv(root, sys.stdout)
+        else:
+            with open(args.raport_trendow_csv, "w", encoding="utf-8", newline="") as output:
+                write_trend_csv(root, output)
+        return 0
     if args.raport_trendow:
         report = trend_report(root)
         if args.json:

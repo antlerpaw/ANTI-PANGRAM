@@ -1,7 +1,12 @@
 import unittest
+import csv
+import io
 import json
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
+
+import waliduj
 
 from waliduj import compare_days, count_words, corpus_statistics, declared_counts, extract_test_text, file_report, length_discrepancies, length_verdict_trend, normalized_text_hash, result_audit, trend_report, validate
 
@@ -117,6 +122,39 @@ class StatisticsTests(unittest.TestCase):
             self._trend_fixture(root)
             report = trend_report(root)
             self.assertEqual(json.loads(json.dumps(report, ensure_ascii=False)), report)
+
+    def test_trend_csv_file_has_sorted_rows_and_escapes_labels(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self._trend_fixture(root, days=2)
+            analysis = root / "ANALIZA-DZIEN-1.md"
+            analysis.write_text(analysis.read_text(encoding="utf-8").replace(
+                "001 próbka", '001 próbka, "wariant"'), encoding="utf-8")
+            target = root / "raport.csv"
+            with patch.object(waliduj, "__file__", str(root / "waliduj.py")), \
+                 patch("sys.argv", ["waliduj.py", "--raport-trendow-csv", str(target)]):
+                self.assertEqual(waliduj.main(), 0)
+            content = target.read_text(encoding="utf-8")
+            self.assertIn('"001 próbka, ""wariant"""', content)
+            rows = list(csv.reader(io.StringIO(content, newline="")))
+            self.assertEqual(rows[0], ["dzien", "plik", "slowa", "wynik_ai_procent"])
+            self.assertEqual(rows[1], ["2027-01-01", '001 próbka, "wariant"', "120", ""])
+            self.assertEqual(len(rows), 7)
+            self.assertEqual([row[0] for row in rows[1:]], sorted(row[0] for row in rows[1:]))
+
+    def test_trend_csv_stdout(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self._trend_fixture(root)
+            output = io.StringIO(newline="")
+            with patch.object(waliduj, "__file__", str(root / "waliduj.py")), \
+                 patch("sys.argv", ["waliduj.py", "--raport-trendow-csv", "-"]), \
+                 patch("sys.stdout", output):
+                self.assertEqual(waliduj.main(), 0)
+            rows = list(csv.reader(io.StringIO(output.getvalue(), newline="")))
+            self.assertEqual(rows[0], ["dzien", "plik", "slowa", "wynik_ai_procent"])
+            self.assertEqual(rows[1], ["2027-01-01", "001 próbka", "120", ""])
+            self.assertEqual(len(rows), 4)
 
     def test_compares_adjacent_days_and_reports_changes(self):
         with tempfile.TemporaryDirectory() as temporary:
