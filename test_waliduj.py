@@ -242,6 +242,34 @@ class StatisticsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             length_discrepancies(Path("."), tolerance=-1)
 
+    def test_discrepancy_cli_reports_ambiguous_and_numeric_matches(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "teksty").mkdir()
+            for name in ("001-pierwszy.md", "001-drugi.md", "002-jeden.md"):
+                (root / "teksty" / name).write_text(
+                    "# Tekst\n## Tekst do testu\nPex i senis.\n", encoding="utf-8")
+            (root / "ANALIZA-DZIEN-1.md").write_text(
+                "# Dzień 1 (2026-12-25)\n"
+                "| 001 nieznany | 3 | Human Written | x |\n"
+                "| 002 jeden | 5 | Human Written | x |\n", encoding="utf-8")
+            output = io.StringIO()
+            with patch.object(waliduj, "__file__", str(root / "waliduj.py")), \
+                 patch("sys.argv", ["waliduj.py", "--rozbieznosci-dlugosci"]), \
+                 patch("sys.stdout", output):
+                self.assertEqual(waliduj.main(), 0)
+            self.assertIn("NIEJEDNOZNACZNE: 2026-12-25: 001 nieznany: 001-drugi.md, 001-pierwszy.md", output.getvalue())
+            self.assertIn("ROZJAZD: 2026-12-25: 002 jeden (002-jeden.md): tabela 5, tekst 3 (+2)", output.getvalue())
+
+    def test_discrepancy_cli_reports_empty_result(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = io.StringIO()
+            with patch.object(waliduj, "__file__", str(Path(temporary) / "waliduj.py")), \
+                 patch("sys.argv", ["waliduj.py", "--rozbieznosci-dlugosci"]), \
+                 patch("sys.stdout", output):
+                self.assertEqual(waliduj.main(), 0)
+            self.assertEqual(output.getvalue(), "Brak rozbieżności długości.\n")
+
     def test_reads_fixture_analysis_table_and_keeps_missing_results_out(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

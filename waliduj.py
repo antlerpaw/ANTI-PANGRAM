@@ -489,6 +489,15 @@ def print_day_comparison(root: Path) -> None:
               f"najdłuższy Human Written: {longest_text}")
 
 
+def print_length_discrepancy(item: dict[str, object]) -> None:
+    """Show either a numerical discrepancy or an unresolved sample match."""
+    if item["issue"] == "rozbieżna liczba słów":
+        print(f"ROZJAZD: {item['date']}: {item['path']} ({item['filename']}): "
+              f"tabela {item['recorded_words']}, tekst {item['actual_words']} ({item['difference']:+d})")
+    else:
+        print(f"NIEJEDNOZNACZNE: {item['date']}: {item['path']}: {', '.join(item['candidates'])}")
+
+
 def main() -> int:
     root = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description="Walidacja i statystyki korpusu")
@@ -533,7 +542,7 @@ def main() -> int:
         if not discrepancies:
             print("Brak rozbieżności długości.")
         for item in discrepancies:
-            print(f"{item['date']}: {item['path']} — tabela {item['recorded_words']}, tekst {item['actual_words']} ({item['difference']:+d})")
+            print_length_discrepancy(item)
         return 0
     if args.audyt_wynikow:
         audit = result_audit(root)
@@ -557,10 +566,7 @@ def main() -> int:
         print(f"BŁĄD: {error}")
     discrepancies = report["length_discrepancies"]
     for item in discrepancies:
-        if item["issue"] == "rozbieżna liczba słów":
-            print(f"ROZJAZD: {item['date']}: {item['path']} ({item['filename']}): tabela {item['recorded_words']}, tekst {item['actual_words']} ({item['difference']:+d})")
-        else:
-            print(f"NIEJEDNOZNACZNE: {item['date']}: {item['path']}: {', '.join(item['candidates'])}")
+        print_length_discrepancy(item)
     print(f"Ostrzeżenia: {len(warnings)}; rozjazdy długości: {len(discrepancies)}; błędy strukturalne: {len(errors)}")
     return 1 if errors else 0
 
